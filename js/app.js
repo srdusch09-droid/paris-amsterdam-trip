@@ -25,8 +25,8 @@ tabBar.addEventListener("click", (e) => {
 
 document.getElementById("fab-add").addEventListener("click", () => openModal({}));
 
-// Overflow menu: export / import / reset (basic local backup tools until
-// Supabase sync is wired up)
+// Overflow menu: export / import / reset (local JSON backup tools —
+// independent of Supabase sync, handy before a trip with spotty signal)
 const menuBtn = document.getElementById("menu-btn");
 const menuSheet = document.getElementById("menu-sheet");
 menuBtn.addEventListener("click", () => menuSheet.classList.toggle("open"));

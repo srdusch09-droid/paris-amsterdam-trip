@@ -22,6 +22,52 @@ html, body {
   height: 100%;
 }
 
+/* Auth gate */
+.auth-gate[hidden] { display: none; }
+.auth-gate {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: linear-gradient(135deg, var(--indigo), var(--blue));
+}
+.auth-card {
+  width: 100%;
+  max-width: 360px;
+  background: var(--card-bg);
+  border-radius: 20px;
+  padding: 32px 24px;
+  text-align: center;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+}
+.auth-icon { font-size: 40px; margin-bottom: 8px; }
+.auth-card h1 { font-size: 20px; margin: 0 0 8px; }
+.auth-sub { color: var(--text-dim); font-size: 14px; margin: 0 0 20px; }
+#auth-form { display: flex; flex-direction: column; gap: 10px; }
+#auth-email {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 15px;
+  background: var(--bg);
+  color: var(--text);
+}
+#auth-submit {
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  background: var(--text);
+  color: white;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+}
+#auth-submit:disabled { opacity: 0.6; }
+.auth-status { min-height: 18px; font-size: 13px; color: var(--text-dim); margin: 14px 0 0; }
+
+#app[hidden] { display: none; }
 #app {
   max-width: 480px;
   margin: 0 auto;
