@@ -4,7 +4,7 @@
 // ---------------------------------------------------------------------------
 import { CATEGORIES, tripDays, formatDayLabel, formatDayHeading, cityForDay, formatTime } from "./data.js";
 import { getTrip, getItems } from "./storage.js";
-import { hasLocation, directionsUrl, multiStopUrl } from "./maps.js";
+import { hasLocation, directionsUrl, multiStopUrl, searchUrl, searchUrlFor, embedUrl } from "./maps.js";
 import { openModal } from "./modal.js";
 import { getIdeas } from "./sheetsImport.js";
 
@@ -221,4 +221,65 @@ function numberedStop(item, n) {
       <div class="stop-number" style="background:${cat.color}">${n}</div>
       ${itemCard(item)}
     </div>`;
+}
+
+// ---------------------------------------------------------------------------
+// Maps tab — a key-less embedded map per city plus every address the trip
+// knows about (itinerary items with a location, and Sheet "Ideas" resolved
+// by name+city search). Real Google Maps "Saved" lists from the Maps app
+// aren't reachable through any API — Google doesn't expose that data —
+// so they don't show up here automatically; a Google Takeout export of
+// those lists could be folded in as more rows later.
+// ---------------------------------------------------------------------------
+function mapRow({ icon, color, title, sub, link }) {
+  if (!link) return "";
+  return `
+    <a class="map-row" href="${link}" target="_blank" rel="noopener">
+      <span class="map-row-icon" ${color ? `style="background:${color}22;color:${color}"` : ""}>${icon}</span>
+      <span class="map-row-body">
+        <span class="map-row-title">${esc(title)}</span>
+        ${sub ? `<span class="map-row-sub">${esc(sub)}</span>` : ""}
+      </span>
+      <span class="map-row-go">↗</span>
+    </a>`;
+}
+
+function cityMapSection(trip, items, ideas, city) {
+  const cityItems = items.filter((i) => hasLocation(i) && cityForDay(trip, i.startDate) === city.name);
+  const cityIdeas = ideas.filter((idea) => (idea.city || "").trim().toLowerCase() === city.name.toLowerCase());
+  const embed = embedUrl(city.name);
+
+  const itemRows = cityItems
+    .map((i) => {
+      const cat = CATEGORIES[i.type] || CATEGORIES.place;
+      return mapRow({
+        icon: cat.icon,
+        color: cat.color,
+        title: i.title,
+        sub: i.location.name || i.location.address,
+        link: searchUrl(i),
+      });
+    })
+    .join("");
+
+  const ideaRows = cityIdeas
+    .map((idea) => mapRow({ icon: "💡", title: idea.thing, link: searchUrlFor(`${idea.thing}, ${city.name}`) }))
+    .join("");
+
+  const rows = itemRows + ideaRows;
+
+  return `
+    <section class="section">
+      <div class="section-header"><h2>${esc(city.name)}</h2></div>
+      ${embed ? `<iframe class="map-embed" src="${embed}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Map of ${esc(city.name)}"></iframe>` : ""}
+      ${rows ? `<div class="map-rows">${rows}</div>` : `<div class="empty-hint">Nothing with a place name yet.</div>`}
+    </section>`;
+}
+
+export function renderMaps(container) {
+  const trip = getTrip();
+  const items = getItems();
+  const ideas = getIdeas();
+  const sections = trip.cities.map((city) => cityMapSection(trip, items, ideas, city)).join("");
+  container.innerHTML = sections;
 }

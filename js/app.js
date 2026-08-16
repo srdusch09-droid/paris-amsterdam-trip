@@ -1,9 +1,9 @@
 import { getTrip, subscribe, exportJSON, importJSON } from "./storage.js";
-import { renderOverview, renderItinerary } from "./render.js";
+import { renderOverview, renderItinerary, renderMaps } from "./render.js";
 import { openModal } from "./modal.js";
 import { onIdeasChange } from "./sheetsImport.js";
 
-const tabs = ["overview", "itinerary"];
+const tabs = ["overview", "itinerary", "maps"];
 let activeTab = "itinerary";
 
 const tripNameEl = document.getElementById("trip-name");
@@ -14,7 +14,8 @@ function render() {
   tripNameEl.textContent = getTrip().name;
   tabBar.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.tab === activeTab));
   if (activeTab === "overview") renderOverview(contentEl);
-  else renderItinerary(contentEl);
+  else if (activeTab === "itinerary") renderItinerary(contentEl);
+  else renderMaps(contentEl);
 }
 
 tabBar.addEventListener("click", (e) => {

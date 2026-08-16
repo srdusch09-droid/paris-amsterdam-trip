@@ -481,6 +481,43 @@ main#content {
   color: var(--text);
 }
 
+/* Maps tab */
+.map-embed {
+  width: 100%;
+  height: 180px;
+  border: none;
+  border-radius: 14px;
+  margin-bottom: 10px;
+  display: block;
+}
+.map-rows { display: flex; flex-direction: column; gap: 6px; }
+.map-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  text-decoration: none;
+  color: var(--text);
+}
+.map-row-icon {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  background: #f1f1f5;
+}
+.map-row-body { flex: 1; min-width: 0; }
+.map-row-title { font-weight: 700; font-size: 14px; display: block; }
+.map-row-sub { font-size: 12px; color: var(--text-dim); display: block; margin-top: 1px; }
+.map-row-go { flex: 0 0 auto; color: var(--text-dim); font-size: 14px; }
+
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0b0b0f;
@@ -492,6 +529,7 @@ main#content {
   .badge-editme { background: #3a2f10; color: #fbbf24; }
   .chip { background: #22222a; }
   .idea-chip { background: #22222a; }
+  .map-row-icon { background: #22222a; }
   .chip-link { background: #1e2352; color: #a5b4fc; }
   .optimize-route { background: #1e2352; color: #a5b4fc; }
   .hotel-banner { background: #2c1a3d; color: #d8b4fe; }

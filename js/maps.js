@@ -46,3 +46,20 @@ export function searchUrl(item) {
   if (!q) return null;
   return `https://www.google.com/maps/search/?api=1&query=${q}`;
 }
+
+// Same as searchUrl(item), but for plain text rather than an item's
+// location object — used for Sheet "Ideas" rows, which only have a name +
+// city, no exact address. Google Maps search resolves well-known place
+// names without one.
+export function searchUrlFor(text) {
+  if (!text) return null;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(text)}`;
+}
+
+// Key-less embeddable map for a place/area name, using Google's plain
+// "output=embed" URL (distinct from the official, billing-gated Maps
+// Embed API) — no API key or Cloud billing required.
+export function embedUrl(text) {
+  if (!text) return null;
+  return `https://maps.google.com/maps?q=${encodeURIComponent(text)}&output=embed`;
+}
