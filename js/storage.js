@@ -138,11 +138,6 @@ export function updateTrip(patch) {
   persist();
 }
 
-export function resetToSeed() {
-  state = structuredClone(SEED_TRIP);
-  persist();
-}
-
 export function exportJSON() {
   return JSON.stringify(state, null, 2);
 }

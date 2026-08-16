@@ -1,4 +1,4 @@
-import { getTrip, subscribe, exportJSON, importJSON, resetToSeed } from "./storage.js";
+import { getTrip, subscribe, exportJSON, importJSON } from "./storage.js";
 import { renderOverview, renderItinerary } from "./render.js";
 import { openModal } from "./modal.js";
 
@@ -25,8 +25,10 @@ tabBar.addEventListener("click", (e) => {
 
 document.getElementById("fab-add").addEventListener("click", () => openModal({}));
 
-// Overflow menu: export / import / reset (local JSON backup tools —
-// independent of Supabase sync, handy before a trip with spotty signal)
+// Overflow menu: export / import (local JSON backup tools — independent of
+// Supabase sync, handy before a trip with spotty signal). There is no
+// "reset to template" here on purpose: this app has one shared, synced trip
+// and no safe placeholder data to reset to — see SEED_TRIP in data.js.
 const menuBtn = document.getElementById("menu-btn");
 const menuSheet = document.getElementById("menu-sheet");
 menuBtn.addEventListener("click", () => menuSheet.classList.toggle("open"));
@@ -54,13 +56,6 @@ document.getElementById("import-input").addEventListener("change", (e) => {
   };
   reader.readAsText(file);
 });
-document.getElementById("reset-btn").addEventListener("click", () => {
-  if (confirm("Reset all trip data back to the starting template? This can't be undone.")) {
-    resetToSeed();
-    menuSheet.classList.remove("open");
-  }
-});
-
 subscribe(render);
 render();
 
