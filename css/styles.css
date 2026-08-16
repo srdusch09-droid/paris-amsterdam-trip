@@ -67,6 +67,31 @@ html, body {
 #auth-submit:disabled { opacity: 0.6; }
 .auth-status { min-height: 18px; font-size: 13px; color: var(--text-dim); margin: 14px 0 0; }
 
+#auth-code-form[hidden], .auth-hint[hidden] { display: none; }
+#auth-code-form { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+#auth-code {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 20px;
+  letter-spacing: 6px;
+  text-align: center;
+  background: var(--bg);
+  color: var(--text);
+}
+#auth-code-submit {
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  background: var(--indigo);
+  color: white;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+}
+#auth-code-submit:disabled { opacity: 0.6; }
+.auth-hint { font-size: 12px; color: var(--text-dim); margin-top: 14px; line-height: 1.4; }
+
 #app[hidden] { display: none; }
 #app {
   max-width: 480px;

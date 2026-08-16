@@ -25,6 +25,19 @@ export async function sendMagicLink(email) {
   });
 }
 
+// The same sign-in email also contains a 6-digit code. Verifying it signs
+// in the current tab/window directly — no link tap, no handoff to a
+// different browser context. This is the reliable path on iOS home-screen
+// installs, where tapping the link can land the session somewhere other
+// than the installed icon.
+export async function verifyEmailCode(email, code) {
+  return supabase.auth.verifyOtp({
+    email: email.trim().toLowerCase(),
+    token: code.trim(),
+    type: "email",
+  });
+}
+
 export async function signOut() {
   await supabase.auth.signOut();
 }

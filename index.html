@@ -29,6 +29,18 @@
         <button type="submit" class="primary" id="auth-submit">Send magic link</button>
       </form>
       <p class="auth-status" id="auth-status"></p>
+      <!-- Installed home-screen icons on iOS don't reliably receive the
+           token when the emailed link is tapped (it can open in a
+           different, unauthenticated context). The same email also
+           includes a 6-digit code — entering it here signs in this exact
+           screen directly, with no link/context handoff involved. -->
+      <form id="auth-code-form" hidden>
+        <input type="text" id="auth-code" inputmode="numeric" pattern="[0-9]*" placeholder="6-digit code" maxlength="6" autocomplete="one-time-code" />
+        <button type="submit" class="primary" id="auth-code-submit">Verify code</button>
+      </form>
+      <p class="auth-hint" id="auth-code-hint" hidden>
+        Opened this as an installed app? Tapping the link in the email may not sign in this screen. Instead, check the email for a 6-digit code and enter it above.
+      </p>
     </div>
   </div>
 

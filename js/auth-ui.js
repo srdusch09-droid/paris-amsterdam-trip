@@ -4,7 +4,7 @@
 // rest of the app don't know or care about auth — they just render whatever
 // storage.getState() has, and get called again once initRemote() finishes.
 // ---------------------------------------------------------------------------
-import { onAuthChange, sendMagicLink, isAllowedEmail, signOut } from "./auth.js";
+import { onAuthChange, sendMagicLink, verifyEmailCode, isAllowedEmail, signOut } from "./auth.js";
 import { initRemote } from "./storage.js";
 
 const gate = document.getElementById("auth-gate");
@@ -13,11 +13,18 @@ const form = document.getElementById("auth-form");
 const emailInput = document.getElementById("auth-email");
 const submitBtn = document.getElementById("auth-submit");
 const statusEl = document.getElementById("auth-status");
+const codeForm = document.getElementById("auth-code-form");
+const codeInput = document.getElementById("auth-code");
+const codeSubmitBtn = document.getElementById("auth-code-submit");
+const codeHint = document.getElementById("auth-code-hint");
 
 function showGate(message = "") {
   gate.hidden = false;
   appEl.hidden = true;
   statusEl.textContent = message;
+  codeForm.hidden = true;
+  codeHint.hidden = true;
+  codeInput.value = "";
 }
 
 function showApp() {
@@ -55,9 +62,35 @@ form.addEventListener("submit", async (e) => {
   statusEl.textContent = "Sending…";
   const { error } = await sendMagicLink(email);
   submitBtn.disabled = false;
-  statusEl.textContent = error
-    ? `Couldn't send link: ${error.message}`
-    : `Check ${email} for a sign-in link.`;
+  if (error) {
+    statusEl.textContent = `Couldn't send link: ${error.message}`;
+    return;
+  }
+  statusEl.textContent = `Check ${email} for a sign-in link.`;
+  // Reveal the code path once we know an email is actually in flight —
+  // the 6-digit code is in that same email, next to the link.
+  codeForm.hidden = false;
+  codeHint.hidden = false;
+  codeInput.focus();
+});
+
+codeForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const email = emailInput.value.trim();
+  const code = codeInput.value.trim();
+  if (!email) {
+    statusEl.textContent = "Enter your email above first, then request a code.";
+    return;
+  }
+  codeSubmitBtn.disabled = true;
+  statusEl.textContent = "Verifying…";
+  const { error } = await verifyEmailCode(email, code);
+  codeSubmitBtn.disabled = false;
+  if (error) {
+    statusEl.textContent = `Couldn't verify that code: ${error.message}`;
+  }
+  // On success, onAuthChange above fires automatically once Supabase
+  // updates the session — no need to do anything else here.
 });
 
 document.getElementById("signout-btn")?.addEventListener("click", async () => {
