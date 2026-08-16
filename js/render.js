@@ -68,15 +68,20 @@ function ideasSectionHtml() {
   const ideas = getIdeas();
   if (!ideas.length) return "";
   const byCity = {};
-  ideas.forEach(({ city, thing }) => {
-    (byCity[city] = byCity[city] || []).push(thing);
+  ideas.forEach((idea) => {
+    (byCity[idea.city] = byCity[idea.city] || []).push(idea);
   });
   const groups = Object.entries(byCity)
     .map(
-      ([city, things]) => `
+      ([city, cityIdeas]) => `
         <div class="idea-group">
           <div class="idea-city">${esc(city)}</div>
-          <div class="idea-list">${things.map((t) => `<span class="idea-chip">${esc(t)}</span>`).join("")}</div>
+          <div class="idea-list">${cityIdeas
+            .map(
+              (idea) =>
+                `<span class="idea-chip"${idea.note ? ` title="${esc(idea.note)}"` : ""}>${esc(idea.thing)}</span>`
+            )
+            .join("")}</div>
         </div>`
     )
     .join("");
@@ -263,7 +268,9 @@ function cityMapSection(trip, items, ideas, city) {
     .join("");
 
   const ideaRows = cityIdeas
-    .map((idea) => mapRow({ icon: "💡", title: idea.thing, link: searchUrlFor(`${idea.thing}, ${city.name}`) }))
+    .map((idea) =>
+      mapRow({ icon: "💡", title: idea.thing, sub: idea.note, link: searchUrlFor(`${idea.thing}, ${city.name}`) })
+    )
     .join("");
 
   const rows = itemRows + ideaRows;

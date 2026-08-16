@@ -70,10 +70,10 @@ export function getIdeas() {
 }
 
 export async function refreshIdeas() {
-  const data = await apiFetch(sheetUrl("Ideas!A2:B100"));
+  const data = await apiFetch(sheetUrl("Ideas!A2:C200"));
   ideasCache = (data.values || [])
     .filter((row) => row[0] && row[1])
-    .map((row) => ({ city: row[0].trim(), thing: row[1].trim() }));
+    .map((row) => ({ city: row[0].trim(), thing: row[1].trim(), note: (row[2] || "").trim() }));
   localStorage.setItem(IDEAS_CACHE_KEY, JSON.stringify(ideasCache));
   notify();
   return ideasCache;
