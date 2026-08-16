@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+  <title>Paris & Amsterdam 2026</title>
+
+  <!-- iOS "Add to Home Screen" support -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Paris/AMS" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <meta name="theme-color" content="#4f46e5" />
+
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="app-header">
+      <button class="icon-btn" title="Home">🏠</button>
+      <h1 id="trip-name">Trip</h1>
+      <button class="icon-btn" id="menu-btn" title="Menu">⋯</button>
+    </header>
+
+    <nav class="tab-bar" id="tab-bar">
+      <button data-tab="overview">Overview</button>
+      <button data-tab="itinerary" class="active">Itinerary</button>
+    </nav>
+
+    <main id="content"></main>
+
+    <button class="fab" id="fab-add" title="Add to trip">＋</button>
+
+    <div class="menu-sheet" id="menu-sheet">
+      <button id="export-btn">⬇️ Export backup (.json)</button>
+      <label class="menu-import-label">
+        ⬆️ Import backup
+        <input type="file" id="import-input" accept="application/json" hidden />
+      </label>
+      <button id="reset-btn" class="danger">↺ Reset to template</button>
+    </div>
+  </div>
+
+  <!-- Add/Edit modal -->
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-title">Add to trip</h2>
+        <button id="close-modal" class="icon-btn">✕</button>
+      </div>
+      <form id="item-form">
+        <label>Type
+          <select name="type">
+            <option value="flight">✈️ Flight</option>
+            <option value="train">🚆 Train</option>
+            <option value="car">🚗 Car / Transit</option>
+            <option value="hotel">🛏️ Hotel</option>
+            <option value="restaurant">🍽️ Restaurant</option>
+            <option value="tour">🎟️ Tour / Activity</option>
+            <option value="place">📍 Place to visit</option>
+          </select>
+        </label>
+        <label>Title
+          <input name="title" type="text" placeholder="e.g. Le Comptoir du Relais" required />
+        </label>
+        <div class="form-row">
+          <label>Date
+            <input name="date" type="date" required />
+          </label>
+          <label>End date <span class="optional">(multi-day, e.g. hotel)</span>
+            <input name="endDate" type="date" />
+          </label>
+        </div>
+        <label>Time
+          <input name="startTime" type="time" />
+        </label>
+        <label>Place name
+          <input name="locationName" type="text" placeholder="e.g. Hotel Grotta" />
+        </label>
+        <label>Address
+          <input name="address" type="text" placeholder="Street, city — used for Directions & route" />
+        </label>
+        <label>Confirmation #
+          <input name="confirmation" type="text" />
+        </label>
+        <label>Notes
+          <textarea name="notes" rows="3" placeholder="Anything worth remembering"></textarea>
+        </label>
+        <div class="modal-actions">
+          <button type="button" id="delete-btn" class="danger">Delete</button>
+          <button type="submit" class="primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="./js/modal.js"></script>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+// ---------------------------------------------------------------------------
+// Maps helpers — no API key required. Builds universal Google Maps links
+// that hand off to the Google Maps app (or Apple Maps, if the user picks it
+// in the iOS share sheet) for real turn-by-turn directions and multi-stop
+// route sequencing. This is what powers "Optimize route" for now; a live
+// Distance Matrix estimate (duration/mileage shown inline, like Wanderlog's
+// "1 hr 24 mins, 35.6 mi") is a phase-2 upgrade once a Google Maps API key
+// is set up — see README.md.
+// ---------------------------------------------------------------------------
+
+function locationQuery(loc) {
+  if (!loc) return "";
+  return encodeURIComponent(loc.address || loc.name || "");
+}
+
+export function hasLocation(item) {
+  return !!(item.location && (item.location.address || item.location.name));
+}
+
+// Single-destination directions link.
+export function directionsUrl(item) {
+  const q = locationQuery(item.location);
+  if (!q) return null;
+  return `https://www.google.com/maps/dir/?api=1&destination=${q}`;
+}
+
+// Multi-stop route: Google Maps will sequence/optimize between the given
+// waypoints. `items` should already be in your preferred day order; Google
+// Maps lets you drag to reorder / optimize once it opens.
+export function multiStopUrl(items) {
+  const stops = items.filter(hasLocation);
+  if (stops.length < 2) return null;
+  const origin = locationQuery(stops[0].location);
+  const destination = locationQuery(stops[stops.length - 1].location);
+  const waypoints = stops
+    .slice(1, -1)
+    .map((i) => locationQuery(i.location))
+    .join("|");
+  let url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}`;
+  if (waypoints) url += `&waypoints=${waypoints}`;
+  return url;
+}
+
+export function searchUrl(item) {
+  const q = locationQuery(item.location);
+  if (!q) return null;
+  return `https://www.google.com/maps/search/?api=1&query=${q}`;
+}

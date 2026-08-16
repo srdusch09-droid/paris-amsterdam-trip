@@ -1,0 +1,175 @@
+// ---------------------------------------------------------------------------
+// Rendering — Overview tab (grouped by category, like Wanderlog's sections)
+// and Itinerary tab (day-by-day, with route links).
+// ---------------------------------------------------------------------------
+import { CATEGORIES, tripDays, formatDayLabel, formatDayHeading, cityForDay } from "./data.js";
+import { getTrip, getItems } from "./storage.js";
+import { hasLocation, directionsUrl, multiStopUrl } from "./maps.js";
+import { openModal } from "./modal.js";
+
+function esc(s) {
+  const d = document.createElement("div");
+  d.textContent = s ?? "";
+  return d.innerHTML;
+}
+
+function itemCard(item, { showDate = false } = {}) {
+  const cat = CATEGORIES[item.type] || CATEGORIES.place;
+  const dir = hasLocation(item) ? directionsUrl(item) : null;
+  const editFlag = item.editMe ? `<span class="badge badge-editme">tap to edit</span>` : "";
+  const dateLine =
+    showDate && item.date
+      ? `<div class="card-date">${esc(formatDayLabel(item.date))}${item.endDate ? " – " + esc(formatDayLabel(item.endDate)) : ""}</div>`
+      : "";
+  return `
+    <div class="card" data-id="${item.id}">
+      <div class="card-icon" style="background:${cat.color}22;color:${cat.color}">${cat.icon}</div>
+      <div class="card-body">
+        <div class="card-title-row">
+          <div class="card-title">${esc(item.title)}</div>
+          ${editFlag}
+        </div>
+        ${item.subtitle ? `<div class="card-subtitle">${esc(item.subtitle)}</div>` : ""}
+        ${item.location?.name || item.location?.address ? `<div class="card-location">📍 ${esc(item.location.name || item.location.address)}</div>` : ""}
+        ${item.confirmation ? `<div class="card-conf">Confirmation # <strong>${esc(item.confirmation)}</strong></div>` : ""}
+        ${item.notes ? `<div class="card-notes">${esc(item.notes)}</div>` : ""}
+        ${dateLine}
+        <div class="card-actions">
+          ${item.startTime ? `<span class="chip">${esc(item.startTime)}</span>` : ""}
+          ${dir ? `<a class="chip chip-link" href="${dir}" target="_blank" rel="noopener">Directions ↗</a>` : ""}
+        </div>
+      </div>
+    </div>`;
+}
+
+export function renderOverview(container) {
+  const trip = getTrip();
+  const items = getItems();
+  const bySection = {};
+  Object.entries(CATEGORIES).forEach(([type, meta]) => {
+    bySection[meta.section] = bySection[meta.section] || { types: [], items: [] };
+    bySection[meta.section].types.push(type);
+  });
+  items.forEach((item) => {
+    const section = (CATEGORIES[item.type] || CATEGORIES.place).section;
+    bySection[section].items.push(item);
+  });
+
+  const sectionsHtml = Object.entries(bySection)
+    .map(([section, { types, items: secItems }]) => {
+      secItems.sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+      const cards = secItems.map((i) => itemCard(i, { showDate: true })).join("");
+      const primaryType = types[0];
+      return `
+        <section class="section">
+          <div class="section-header">
+            <h2>${esc(section)}</h2>
+          </div>
+          ${cards || `<div class="empty-hint">Nothing added yet.</div>`}
+          <button class="add-inline" data-add-type="${primaryType}">+ Add to ${esc(section)}</button>
+        </section>`;
+    })
+    .join("");
+
+  container.innerHTML = `
+    <div class="trip-summary">
+      <div class="trip-summary-dates">${esc(formatDayLabel(trip.startDate))} – ${esc(formatDayLabel(trip.endDate))}</div>
+      <div class="trip-summary-cities">${trip.cities.map((c) => esc(c.name)).join("  →  ")}</div>
+    </div>
+    ${sectionsHtml}
+  `;
+
+  container.querySelectorAll(".card").forEach((el) => {
+    el.addEventListener("click", () => {
+      const item = getItems().find((i) => i.id === el.dataset.id);
+      if (item) openModal({ item });
+    });
+  });
+  container.querySelectorAll("[data-add-type]").forEach((btn) => {
+    btn.addEventListener("click", () => openModal({ defaultType: btn.dataset.addType }));
+  });
+}
+
+let selectedDay = null;
+
+export function renderItinerary(container) {
+  const trip = getTrip();
+  const items = getItems();
+  const days = tripDays(trip);
+  if (!selectedDay || !days.includes(selectedDay)) selectedDay = days[0];
+
+  const pills = days
+    .map(
+      (d) =>
+        `<button class="day-pill ${d === selectedDay ? "active" : ""}" data-day="${d}">${esc(formatDayLabel(d))}</button>`
+    )
+    .join("");
+
+  // Active lodging spanning this day
+  const hotel = items.find(
+    (i) => i.type === "hotel" && i.date <= selectedDay && (i.endDate ? selectedDay < i.endDate : i.date === selectedDay)
+  );
+
+  // Items that start on this day (flights/trains/hotels-that-start-today count once)
+  const dayItems = items
+    .filter((i) => i.date === selectedDay)
+    .sort((a, b) => (a.startTime || "99:99").localeCompare(b.startTime || "99:99"));
+
+  const routeable = dayItems.filter(hasLocation);
+  const routeUrl = routeable.length >= 2 ? multiStopUrl(routeable) : null;
+
+  const stopsHtml = dayItems.length
+    ? dayItems
+        .map((item, idx) => {
+          const connector =
+            idx < dayItems.length - 1
+              ? `<div class="connector"><span>·</span></div>`
+              : "";
+          return `${numberedStop(item, idx + 1)}${connector}`;
+        })
+        .join("")
+    : `<div class="empty-hint">Nothing planned yet for this day.</div>`;
+
+  container.innerHTML = `
+    <div class="day-pills">${pills}</div>
+    <div class="day-heading-row">
+      <div>
+        <h2 class="day-heading">${esc(formatDayHeading(selectedDay))}</h2>
+        <div class="day-city">${esc(cityForDay(trip, selectedDay) || "")}</div>
+      </div>
+    </div>
+    ${
+      routeUrl
+        ? `<a class="optimize-route" href="${routeUrl}" target="_blank" rel="noopener">🧭 Optimize route (${routeable.length} stops) ↗</a>`
+        : `<div class="optimize-route-hint">Add addresses to 2+ stops to enable route optimization.</div>`
+    }
+    ${hotel ? `<div class="hotel-banner">🛏️ Staying at <strong>${esc(hotel.title)}</strong></div>` : ""}
+    <div class="stops">${stopsHtml}</div>
+    <button class="add-inline add-day" data-add-day="${selectedDay}">+ Add to this day</button>
+  `;
+
+  container.querySelectorAll(".day-pill").forEach((el) => {
+    el.addEventListener("click", () => {
+      selectedDay = el.dataset.day;
+      renderItinerary(container);
+    });
+  });
+  container.querySelectorAll(".card").forEach((el) => {
+    el.addEventListener("click", () => {
+      const item = getItems().find((i) => i.id === el.dataset.id);
+      if (item) openModal({ item });
+    });
+  });
+  container.querySelector("[data-add-day]")?.addEventListener("click", (e) => {
+    openModal({ defaultDate: e.target.dataset.addDay });
+  });
+}
+
+function numberedStop(item, n) {
+  const cat = CATEGORIES[item.type] || CATEGORIES.place;
+  return `
+    <div class="stop">
+      <div class="stop-number" style="background:${cat.color}">${n}</div>
+      ${itemCard(item)}
+    </div>`;
+}
