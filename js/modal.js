@@ -5,13 +5,16 @@
 // two date+time pairs make sense for every category.
 // ---------------------------------------------------------------------------
 import { CATEGORIES } from "./data.js";
-import { addItem, updateItem, deleteItem } from "./storage.js";
+import { addItem, updateItem, deleteItem, getCurrentUserEmail } from "./storage.js";
+import { isConnected } from "./googleClient.js";
+import { pushItemToCalendar, deleteItemFromCalendar } from "./calendarSync.js";
 
 const backdrop = document.getElementById("modal-backdrop");
 const form = document.getElementById("item-form");
 const startLabelEl = document.getElementById("start-section-label");
 const endLabelEl = document.getElementById("end-section-label");
 let editingId = null;
+let editingItem = null;
 
 function updateSectionLabels() {
   const cat = CATEGORIES[form.type.value] || CATEGORIES.place;
@@ -23,6 +26,7 @@ form.type.addEventListener("change", updateSectionLabels);
 
 export function openModal({ item = null, defaultDate = null, defaultType = "place" } = {}) {
   editingId = item ? item.id : null;
+  editingItem = item;
   form.reset();
   form.type.value = item?.type || defaultType;
   form.title.value = item?.title || "";
@@ -45,6 +49,7 @@ export function openModal({ item = null, defaultDate = null, defaultType = "plac
 export function closeModal() {
   backdrop.classList.remove("open");
   editingId = null;
+  editingItem = null;
 }
 
 document.getElementById("close-modal").addEventListener("click", closeModal);
@@ -54,6 +59,9 @@ backdrop.addEventListener("click", (e) => {
 
 document.getElementById("delete-btn").addEventListener("click", () => {
   if (editingId && confirm("Remove this from your trip?")) {
+    if (editingItem && isConnected()) {
+      deleteItemFromCalendar(editingItem, getCurrentUserEmail());
+    }
     deleteItem(editingId);
     closeModal();
   }
@@ -76,10 +84,17 @@ form.addEventListener("submit", (e) => {
     alert("Please pick a date.");
     return;
   }
+  let savedItem;
   if (editingId) {
     updateItem(editingId, payload);
+    savedItem = { ...editingItem, ...payload, id: editingId };
   } else {
-    addItem(payload);
+    const id = addItem(payload);
+    savedItem = { ...payload, id };
+  }
+  // Best-effort mirror to Google Calendar — never blocks saving locally.
+  if (isConnected()) {
+    pushItemToCalendar(savedItem, getCurrentUserEmail());
   }
   closeModal();
 });

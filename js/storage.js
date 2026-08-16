@@ -50,6 +50,10 @@ export function getItems() {
   return state.items;
 }
 
+export function getCurrentUserEmail() {
+  return currentUserEmail;
+}
+
 // Call once after sign-in: loads the shared row from Supabase (creating it
 // from SEED_TRIP if this is the very first run for anyone), then subscribes
 // to live changes so edits from the other person show up automatically.
@@ -116,7 +120,9 @@ async function persist() {
 
 export function addItem(item) {
   const id = "item-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
-  state.items.push({ ...item, id, editMe: false });
+  // item.editMe (if the caller set one, e.g. an unreviewed Sheet/Calendar
+  // import) wins over the default; id always wins over anything passed in.
+  state.items.push({ editMe: false, ...item, id });
   persist();
   return id;
 }
@@ -125,6 +131,16 @@ export function updateItem(id, patch) {
   const idx = state.items.findIndex((i) => i.id === id);
   if (idx === -1) return;
   state.items[idx] = { ...state.items[idx], ...patch, editMe: false };
+  persist();
+}
+
+// Low-level merge patch that does NOT force editMe:false — used for internal
+// bookkeeping (e.g. tagging an item with its Google Calendar event id) where
+// the user-facing "needs review" flag shouldn't be disturbed as a side effect.
+export function patchItem(id, patch) {
+  const idx = state.items.findIndex((i) => i.id === id);
+  if (idx === -1) return;
+  state.items[idx] = { ...state.items[idx], ...patch };
   persist();
 }
 

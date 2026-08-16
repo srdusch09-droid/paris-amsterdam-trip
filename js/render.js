@@ -6,6 +6,7 @@ import { CATEGORIES, tripDays, formatDayLabel, formatDayHeading, cityForDay, for
 import { getTrip, getItems } from "./storage.js";
 import { hasLocation, directionsUrl, multiStopUrl } from "./maps.js";
 import { openModal } from "./modal.js";
+import { getIdeas } from "./sheetsImport.js";
 
 function esc(s) {
   const d = document.createElement("div");
@@ -60,6 +61,32 @@ function itemCard(item, { showDate = false } = {}) {
     </div>`;
 }
 
+// Read-only "bucket list" pulled from the Sheet's Ideas tab (City / Thing,
+// no dates) — grouped by city, shown below the itinerary sections. Empty
+// until Google is connected at least once (see google-ui.js).
+function ideasSectionHtml() {
+  const ideas = getIdeas();
+  if (!ideas.length) return "";
+  const byCity = {};
+  ideas.forEach(({ city, thing }) => {
+    (byCity[city] = byCity[city] || []).push(thing);
+  });
+  const groups = Object.entries(byCity)
+    .map(
+      ([city, things]) => `
+        <div class="idea-group">
+          <div class="idea-city">${esc(city)}</div>
+          <div class="idea-list">${things.map((t) => `<span class="idea-chip">${esc(t)}</span>`).join("")}</div>
+        </div>`
+    )
+    .join("");
+  return `
+    <section class="section">
+      <div class="section-header"><h2>Ideas</h2></div>
+      ${groups}
+    </section>`;
+}
+
 export function renderOverview(container) {
   const trip = getTrip();
   const items = getItems();
@@ -95,6 +122,7 @@ export function renderOverview(container) {
       <div class="trip-summary-cities">${trip.cities.map((c) => esc(c.name)).join("  →  ")}</div>
     </div>
     ${sectionsHtml}
+    ${ideasSectionHtml()}
   `;
 
   container.querySelectorAll(".card").forEach((el) => {

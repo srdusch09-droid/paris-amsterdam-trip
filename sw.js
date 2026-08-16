@@ -1,7 +1,7 @@
 // Minimal offline app-shell cache. Trip data itself lives in localStorage
 // (and later Supabase), not in this cache — this only makes the UI itself
 // load instantly / work with a flaky connection.
-const CACHE = "trip-app-shell-v2";
+const CACHE = "trip-app-shell-v3";
 const SHELL = [
   "./",
   "./index.html",
@@ -15,6 +15,10 @@ const SHELL = [
   "./js/auth.js",
   "./js/auth-ui.js",
   "./js/supabaseClient.js",
+  "./js/googleClient.js",
+  "./js/sheetsImport.js",
+  "./js/calendarSync.js",
+  "./js/google-ui.js",
   "./manifest.json",
   "./icons/apple-touch-icon.png",
   "./icons/icon-192.png",

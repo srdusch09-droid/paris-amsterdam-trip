@@ -1,6 +1,7 @@
 import { getTrip, subscribe, exportJSON, importJSON } from "./storage.js";
 import { renderOverview, renderItinerary } from "./render.js";
 import { openModal } from "./modal.js";
+import { onIdeasChange } from "./sheetsImport.js";
 
 const tabs = ["overview", "itinerary"];
 let activeTab = "itinerary";
@@ -57,6 +58,7 @@ document.getElementById("import-input").addEventListener("change", (e) => {
   reader.readAsText(file);
 });
 subscribe(render);
+onIdeasChange(render);
 render();
 
 // Register service worker for installability / offline shell

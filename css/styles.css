@@ -418,6 +418,44 @@ main#content {
 .modal-actions .primary { background: var(--text); color: white; }
 .modal-actions .danger { background: #fee2e2; color: var(--danger); }
 
+/* Import-from-Sheet panel */
+.import-status { color: var(--text-dim); font-size: 14px; padding: 8px 2px; }
+.import-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.import-row:last-child { border-bottom: none; }
+.import-row-body { flex: 1; min-width: 0; }
+.import-row-title { font-weight: 700; font-size: 14px; }
+.import-row-sub { color: var(--text-dim); font-size: 12px; margin-top: 2px; }
+.import-row-add {
+  flex: 0 0 auto;
+  border: none;
+  background: var(--indigo);
+  color: white;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+/* Ideas (Overview) */
+.idea-group { margin-bottom: 12px; }
+.idea-city { font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+.idea-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.idea-chip {
+  font-size: 12px;
+  font-weight: 600;
+  background: #f1f1f5;
+  border-radius: 20px;
+  padding: 5px 10px;
+  color: var(--text);
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0b0b0f;
@@ -428,6 +466,7 @@ main#content {
   }
   .badge-editme { background: #3a2f10; color: #fbbf24; }
   .chip { background: #22222a; }
+  .idea-chip { background: #22222a; }
   .chip-link { background: #1e2352; color: #a5b4fc; }
   .optimize-route { background: #1e2352; color: #a5b4fc; }
   .hotel-banner { background: #2c1a3d; color: #d8b4fe; }
