@@ -6,10 +6,11 @@
 // ---------------------------------------------------------------------------
 
 // Category metadata: icon glyph, color, label, and which "section" of the
-// Overview tab it belongs in. Mirrors Wanderlog's grouping (Flights / Hotels
-// and lodging / Transit / Restaurants / Things to do / Places to visit).
+// Overview tab it belongs in. Flights/trains/cars share one "Transit"
+// section (rather than Wanderlog's separate Flights section) since they'll
+// all feed the same Google Maps routing once that integration lands.
 export const CATEGORIES = {
-  flight: { label: "Flight", icon: "✈️", color: "#2563eb", section: "Flights" },
+  flight: { label: "Flight", icon: "✈️", color: "#2563eb", section: "Transit" },
   train: { label: "Train", icon: "🚆", color: "#ea580c", section: "Transit" },
   car: { label: "Car / Transit", icon: "🚗", color: "#ea580c", section: "Transit" },
   hotel: { label: "Lodging", icon: "🛏️", color: "#7c3aed", section: "Hotels and lodging" },
