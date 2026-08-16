@@ -1,26 +1,41 @@
 // ---------------------------------------------------------------------------
-// Add/Edit item modal — one form, reused for every category.
+// Add/Edit item modal — one form, reused for every category. The start/end
+// section labels change based on the selected type (Depart/Arrive for
+// transport, Check-in/Check-out for hotels, generic otherwise) so the same
+// two date+time pairs make sense for every category.
 // ---------------------------------------------------------------------------
 import { CATEGORIES } from "./data.js";
 import { addItem, updateItem, deleteItem } from "./storage.js";
 
 const backdrop = document.getElementById("modal-backdrop");
 const form = document.getElementById("item-form");
+const startLabelEl = document.getElementById("start-section-label");
+const endLabelEl = document.getElementById("end-section-label");
 let editingId = null;
+
+function updateSectionLabels() {
+  const cat = CATEGORIES[form.type.value] || CATEGORIES.place;
+  startLabelEl.textContent = cat.startLabel;
+  endLabelEl.textContent = cat.endLabel;
+}
+
+form.type.addEventListener("change", updateSectionLabels);
 
 export function openModal({ item = null, defaultDate = null, defaultType = "place" } = {}) {
   editingId = item ? item.id : null;
   form.reset();
   form.type.value = item?.type || defaultType;
   form.title.value = item?.title || "";
-  form.date.value = item?.date || defaultDate || "";
-  form.endDate.value = item?.endDate || "";
+  form.startDate.value = item?.startDate || defaultDate || "";
   form.startTime.value = item?.startTime || "";
+  form.endDate.value = item?.endDate || "";
+  form.endTime.value = item?.endTime || "";
   form.locationName.value = item?.location?.name || "";
   form.address.value = item?.location?.address || "";
   form.confirmation.value = item?.confirmation || "";
   form.notes.value = item?.notes || "";
 
+  updateSectionLabels();
   document.getElementById("modal-title").textContent = item ? "Edit item" : "Add to trip";
   document.getElementById("delete-btn").style.display = item ? "block" : "none";
   backdrop.classList.add("open");
@@ -49,14 +64,15 @@ form.addEventListener("submit", (e) => {
   const payload = {
     type: form.type.value,
     title: form.title.value.trim() || CATEGORIES[form.type.value].label,
-    date: form.date.value,
-    endDate: form.endDate.value || undefined,
+    startDate: form.startDate.value,
     startTime: form.startTime.value,
+    endDate: form.endDate.value || undefined,
+    endTime: form.endTime.value || undefined,
     location: { name: form.locationName.value.trim(), address: form.address.value.trim() },
     confirmation: form.confirmation.value.trim(),
     notes: form.notes.value.trim(),
   };
-  if (!payload.date) {
+  if (!payload.startDate) {
     alert("Please pick a date.");
     return;
   }

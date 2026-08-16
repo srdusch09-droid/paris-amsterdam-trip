@@ -389,6 +389,16 @@ main#content {
   color: var(--text-dim);
   margin-top: 4px;
 }
+.section-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--indigo);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  margin-top: 16px;
+}
+.section-label + .form-row { margin-top: 4px; }
+.section-label + .form-row label { margin-top: 0; }
 
 .modal-actions {
   display: flex;

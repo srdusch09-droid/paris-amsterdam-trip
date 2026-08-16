@@ -2,7 +2,7 @@
 // Rendering — Overview tab (grouped by category, like Wanderlog's sections)
 // and Itinerary tab (day-by-day, with route links).
 // ---------------------------------------------------------------------------
-import { CATEGORIES, tripDays, formatDayLabel, formatDayHeading, cityForDay } from "./data.js";
+import { CATEGORIES, tripDays, formatDayLabel, formatDayHeading, cityForDay, formatTime } from "./data.js";
 import { getTrip, getItems } from "./storage.js";
 import { hasLocation, directionsUrl, multiStopUrl } from "./maps.js";
 import { openModal } from "./modal.js";
@@ -13,13 +13,31 @@ function esc(s) {
   return d.innerHTML;
 }
 
+// Builds the time chip(s) for a card: "Depart 6:10 PM" / "Arrive 9:20 AM Thu 9/3"
+// for transport, "Check-in 3:00 PM" / "Check-out 12:00 PM" for hotels, or a
+// plain time (+ optional end time) for everything else. Only shows what's
+// actually filled in.
+function timeChips(item) {
+  const cat = CATEGORIES[item.type] || CATEGORIES.place;
+  const chips = [];
+  if (item.startTime) {
+    chips.push(`${esc(cat.startLabel)} ${esc(formatTime(item.startTime))}`);
+  }
+  if (item.endTime) {
+    const crossesDay = item.endDate && item.endDate !== item.startDate;
+    const suffix = crossesDay ? ` ${esc(formatDayLabel(item.endDate))}` : "";
+    chips.push(`${esc(cat.endLabel.replace(" (optional)", ""))} ${esc(formatTime(item.endTime))}${suffix}`);
+  }
+  return chips.map((c) => `<span class="chip">${c}</span>`).join("");
+}
+
 function itemCard(item, { showDate = false } = {}) {
   const cat = CATEGORIES[item.type] || CATEGORIES.place;
   const dir = hasLocation(item) ? directionsUrl(item) : null;
   const editFlag = item.editMe ? `<span class="badge badge-editme">tap to edit</span>` : "";
   const dateLine =
-    showDate && item.date
-      ? `<div class="card-date">${esc(formatDayLabel(item.date))}${item.endDate ? " – " + esc(formatDayLabel(item.endDate)) : ""}</div>`
+    showDate && item.startDate
+      ? `<div class="card-date">${esc(formatDayLabel(item.startDate))}${item.endDate && item.endDate !== item.startDate ? " – " + esc(formatDayLabel(item.endDate)) : ""}</div>`
       : "";
   return `
     <div class="card" data-id="${item.id}">
@@ -35,7 +53,7 @@ function itemCard(item, { showDate = false } = {}) {
         ${item.notes ? `<div class="card-notes">${esc(item.notes)}</div>` : ""}
         ${dateLine}
         <div class="card-actions">
-          ${item.startTime ? `<span class="chip">${esc(item.startTime)}</span>` : ""}
+          ${timeChips(item)}
           ${dir ? `<a class="chip chip-link" href="${dir}" target="_blank" rel="noopener">Directions ↗</a>` : ""}
         </div>
       </div>
@@ -57,7 +75,7 @@ export function renderOverview(container) {
 
   const sectionsHtml = Object.entries(bySection)
     .map(([section, { types, items: secItems }]) => {
-      secItems.sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+      secItems.sort((a, b) => (a.startDate || "").localeCompare(b.startDate || ""));
       const cards = secItems.map((i) => itemCard(i, { showDate: true })).join("");
       const primaryType = types[0];
       return `
@@ -107,12 +125,15 @@ export function renderItinerary(container) {
 
   // Active lodging spanning this day
   const hotel = items.find(
-    (i) => i.type === "hotel" && i.date <= selectedDay && (i.endDate ? selectedDay < i.endDate : i.date === selectedDay)
+    (i) =>
+      i.type === "hotel" &&
+      i.startDate <= selectedDay &&
+      (i.endDate ? selectedDay < i.endDate : i.startDate === selectedDay)
   );
 
   // Items that start on this day (flights/trains/hotels-that-start-today count once)
   const dayItems = items
-    .filter((i) => i.date === selectedDay)
+    .filter((i) => i.startDate === selectedDay)
     .sort((a, b) => (a.startTime || "99:99").localeCompare(b.startTime || "99:99"));
 
   const routeable = dayItems.filter(hasLocation);

@@ -81,18 +81,25 @@
         <label>Title
           <input name="title" type="text" placeholder="e.g. Le Comptoir du Relais" required />
         </label>
+        <div class="section-label" id="start-section-label">Date &amp; time</div>
         <div class="form-row">
           <label>Date
-            <input name="date" type="date" required />
+            <input name="startDate" type="date" required />
           </label>
-          <label>End date
-            <input name="endDate" type="date" />
+          <label>Time
+            <input name="startTime" type="time" />
           </label>
         </div>
-        <div class="field-hint">Add an end date for multi-day items like hotels.</div>
-        <label>Time
-          <input name="startTime" type="time" />
-        </label>
+        <div class="section-label" id="end-section-label">End (optional)</div>
+        <div class="form-row">
+          <label>Date
+            <input name="endDate" type="date" />
+          </label>
+          <label>Time
+            <input name="endTime" type="time" />
+          </label>
+        </div>
+        <div class="field-hint">Leave end date/time blank unless it's a hotel checkout, a flight/train arrival, or something that wraps past midnight.</div>
         <label>Place name
           <input name="locationName" type="text" placeholder="e.g. Hotel Grotta" />
         </label>

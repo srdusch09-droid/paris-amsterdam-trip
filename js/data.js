@@ -5,19 +5,29 @@
 // seeded once from SEED_TRIP below on first load.
 // ---------------------------------------------------------------------------
 
-// Category metadata: icon glyph, color, label, and which "section" of the
-// Overview tab it belongs in. Flights/trains/cars share one "Transit"
-// section (rather than Wanderlog's separate Flights section) since they'll
-// all feed the same Google Maps routing once that integration lands.
+// Category metadata: icon glyph, color, label, which "section" of the
+// Overview tab it belongs in, and the start/end field labels shown in the
+// add/edit form — transport gets Depart/Arrive, hotels get Check-in/
+// Check-out, everything else gets a generic Date & time / End (optional).
+// Flights/trains/cars share one "Transit" section (rather than Wanderlog's
+// separate Flights section) since they'll all feed the same Google Maps
+// routing once that integration lands.
 export const CATEGORIES = {
-  flight: { label: "Flight", icon: "✈️", color: "#2563eb", section: "Transit" },
-  train: { label: "Train", icon: "🚆", color: "#ea580c", section: "Transit" },
-  car: { label: "Car / Transit", icon: "🚗", color: "#ea580c", section: "Transit" },
-  hotel: { label: "Lodging", icon: "🛏️", color: "#7c3aed", section: "Hotels and lodging" },
-  restaurant: { label: "Restaurant", icon: "🍽️", color: "#dc2626", section: "Restaurants" },
-  tour: { label: "Tour / Activity", icon: "🎟️", color: "#059669", section: "Things to do" },
-  place: { label: "Place", icon: "📍", color: "#6b7280", section: "Places to visit" },
+  flight: { label: "Flight", icon: "✈️", color: "#2563eb", section: "Transit", startLabel: "Depart", endLabel: "Arrive" },
+  train: { label: "Train", icon: "🚆", color: "#ea580c", section: "Transit", startLabel: "Depart", endLabel: "Arrive" },
+  car: { label: "Car / Transit", icon: "🚗", color: "#ea580c", section: "Transit", startLabel: "Depart", endLabel: "Arrive" },
+  hotel: { label: "Lodging", icon: "🛏️", color: "#7c3aed", section: "Hotels and lodging", startLabel: "Check-in", endLabel: "Check-out" },
+  restaurant: { label: "Restaurant", icon: "🍽️", color: "#dc2626", section: "Restaurants", startLabel: "Date & time", endLabel: "Ends (optional)" },
+  tour: { label: "Tour / Activity", icon: "🎟️", color: "#059669", section: "Things to do", startLabel: "Starts", endLabel: "Ends (optional)" },
+  place: { label: "Place", icon: "📍", color: "#6b7280", section: "Places to visit", startLabel: "Date & time", endLabel: "Ends (optional)" },
 };
+
+// "HH:MM" (24h, local) -> "h:mm AM/PM" for display.
+export function formatTime(t) {
+  if (!t) return "";
+  const [h, m] = t.split(":").map(Number);
+  return new Date(2000, 0, 1, h, m).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+}
 
 // Generic trip skeleton — dates and cities only, NO real booking details.
 // This file ships in a public GitHub repo, so it deliberately holds no PII.
