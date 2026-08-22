@@ -4,9 +4,10 @@
 // ---------------------------------------------------------------------------
 import { CATEGORIES, tripDays, formatDayLabel, formatDayHeading, cityForDay, formatTime } from "./data.js";
 import { getTrip, getItems } from "./storage.js";
-import { hasLocation, directionsUrl, multiStopUrl, searchUrl, searchUrlFor, embedUrl } from "./maps.js";
+import { hasLocation, directionsUrl, multiStopUrl, searchUrl, searchUrlFor } from "./maps.js";
 import { openModal } from "./modal.js";
 import { getIdeas } from "./sheetsImport.js";
+import { geocode } from "./geocode.js";
 
 function esc(s) {
   const d = document.createElement("div");
@@ -229,12 +230,20 @@ function numberedStop(item, n) {
 }
 
 // ---------------------------------------------------------------------------
-// Maps tab — a key-less embedded map per city plus every address the trip
-// knows about (itinerary items with a location, and Sheet "Ideas" resolved
-// by name+city search). Real Google Maps "Saved" lists from the Maps app
-// aren't reachable through any API — Google doesn't expose that data —
-// so they don't show up here automatically; a Google Takeout export of
-// those lists could be folded in as more rows later.
+// Maps tab — a real interactive map per city (Leaflet + OpenStreetMap tiles:
+// free, key-less, genuinely zoomable/pannable — unlike a Google Maps
+// "output=embed" iframe) with a pin for every place the trip knows about
+// (itinerary items with a location, and Sheet "Ideas" resolved by
+// name+city search), plus the same list of tappable rows below for quick
+// one-tap directions. Pins are placed by geocoding each place's name via
+// OpenStreetMap's free Nominatim service (see geocode.js) — this happens
+// gradually in the background (rate-limited to be a good citizen of that
+// free service), so pins pop in over a few seconds on a city's first-ever
+// visit and are instant after that (geocoding results are cached forever).
+// Real Google Maps "Saved" lists from the Maps app aren't reachable through
+// any API — Google doesn't expose that data — so they don't show up here
+// automatically; a Google Takeout export of those lists could be folded in
+// as more rows/pins later.
 // ---------------------------------------------------------------------------
 function mapRow({ icon, color, title, sub, link }) {
   if (!link) return "";
@@ -249,10 +258,72 @@ function mapRow({ icon, color, title, sub, link }) {
     </a>`;
 }
 
+function citySlug(name) {
+  return (name || "city").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+}
+
+// Leaflet map instances currently on screen — torn down before every
+// re-render so switching tabs back and forth doesn't leak map instances
+// (each holds window-level listeners Leaflet won't clean up on its own
+// once its container is discarded via innerHTML replacement).
+let activeLeafletMaps = [];
+
+function teardownMaps() {
+  activeLeafletMaps.forEach((m) => m.remove());
+  activeLeafletMaps = [];
+}
+
+// Pins a city's map: centers on the city itself once geocoded, then adds a
+// marker per place as each one resolves, fitting the view to all pins once
+// they're all in. Runs after the map is already visible with tiles loading,
+// so nothing blocks on network before the user sees *something*.
+function yieldToLayout() {
+  // requestAnimationFrame is the "correct" way to wait for a layout/paint
+  // pass, but it's suspended indefinitely in a backgrounded tab — a
+  // macrotask via setTimeout always fires (even if occasionally throttled)
+  // and is enough to let the browser flush layout after the innerHTML
+  // assignment just above.
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+async function populateCityMap(map, city, pins) {
+  // The container was just inserted into the DOM this same tick (tab
+  // switch), so Leaflet's very first size measurement can happen before
+  // the browser has actually laid it out — it then caches a 0×0 size and
+  // every setView/fitBounds below silently computes a wrong (usually
+  // maximally zoomed-out) view forever after. When every geocode() call
+  // below resolves from cache (no real network wait), nothing else forces
+  // a yield back to the browser, so this is what makes the invalidateSize()
+  // calls below see the map's true, laid-out size.
+  await yieldToLayout();
+  map.invalidateSize();
+
+  const cityCoords = await geocode(city.name);
+  if (cityCoords) map.setView([cityCoords.lat, cityCoords.lng], 13);
+
+  const markers = [];
+  await Promise.all(
+    pins.map(async (pin) => {
+      const coords = await geocode(pin.query);
+      if (!coords) return;
+      const marker = L.marker([coords.lat, coords.lng]).addTo(map);
+      const popup = `<strong>${esc(pin.title)}</strong>${pin.sub ? `<br>${esc(pin.sub)}` : ""}${
+        pin.link ? `<br><a href="${pin.link}" target="_blank" rel="noopener">Open in Google Maps ↗</a>` : ""
+      }`;
+      marker.bindPopup(popup);
+      markers.push(marker);
+    })
+  );
+
+  if (markers.length) {
+    map.invalidateSize();
+    map.fitBounds(L.featureGroup(markers).getBounds().pad(0.2), { maxZoom: 16 });
+  }
+}
+
 function cityMapSection(trip, items, ideas, city) {
   const cityItems = items.filter((i) => hasLocation(i) && cityForDay(trip, i.startDate) === city.name);
   const cityIdeas = ideas.filter((idea) => (idea.city || "").trim().toLowerCase() === city.name.toLowerCase());
-  const embed = embedUrl(city.name);
 
   const itemRows = cityItems
     .map((i) => {
@@ -274,19 +345,55 @@ function cityMapSection(trip, items, ideas, city) {
     .join("");
 
   const rows = itemRows + ideaRows;
+  const mapId = `leaflet-map-${citySlug(city.name)}`;
 
-  return `
-    <section class="section">
-      <div class="section-header"><h2>${esc(city.name)}</h2></div>
-      ${embed ? `<iframe class="map-embed" src="${embed}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Map of ${esc(city.name)}"></iframe>` : ""}
-      ${rows ? `<div class="map-rows">${rows}</div>` : `<div class="empty-hint">Nothing with a place name yet.</div>`}
-    </section>`;
+  const pins = [
+    ...cityItems.map((i) => ({
+      query: i.location.address || i.location.name,
+      title: i.title,
+      sub: i.location.name || i.location.address,
+      link: searchUrl(i),
+    })),
+    ...cityIdeas.map((idea) => ({
+      query: `${idea.thing}, ${city.name}`,
+      title: idea.thing,
+      sub: idea.note,
+      link: searchUrlFor(`${idea.thing}, ${city.name}`),
+    })),
+  ];
+
+  return {
+    html: `
+      <section class="section">
+        <div class="section-header"><h2>${esc(city.name)}</h2></div>
+        <div class="leaflet-map" id="${mapId}"></div>
+        ${rows ? `<div class="map-rows">${rows}</div>` : `<div class="empty-hint">Nothing with a place name yet.</div>`}
+      </section>`,
+    mapId,
+    city,
+    pins,
+  };
 }
 
 export function renderMaps(container) {
+  teardownMaps();
+
   const trip = getTrip();
   const items = getItems();
   const ideas = getIdeas();
-  const sections = trip.cities.map((city) => cityMapSection(trip, items, ideas, city)).join("");
-  container.innerHTML = sections;
+  const sections = trip.cities.map((city) => cityMapSection(trip, items, ideas, city));
+
+  container.innerHTML = sections.map((s) => s.html).join("");
+
+  sections.forEach(({ mapId, city, pins }) => {
+    const el = document.getElementById(mapId);
+    if (!el || typeof L === "undefined") return;
+    const map = L.map(el, { scrollWheelZoom: false }).setView([20, 0], 2);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      maxZoom: 19,
+    }).addTo(map);
+    activeLeafletMaps.push(map);
+    populateCityMap(map, city, pins);
+  });
 }
