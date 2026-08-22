@@ -32,14 +32,17 @@
       <!-- Installed home-screen icons on iOS don't reliably receive the
            token when the emailed link is tapped (it can open in a
            different, unauthenticated context). The same email also
-           includes a 6-digit code — entering it here signs in this exact
-           screen directly, with no link/context handoff involved. -->
+           includes a numeric code — entering it here signs in this exact
+           screen directly, with no link/context handoff involved. Supabase
+           doesn't guarantee a fixed code length (seen 6 and 8 digits from
+           the same project), so this field deliberately doesn't cap length
+           at a specific digit count. -->
       <form id="auth-code-form" hidden>
-        <input type="text" id="auth-code" inputmode="numeric" pattern="[0-9]*" placeholder="6-digit code" maxlength="6" autocomplete="one-time-code" />
+        <input type="text" id="auth-code" inputmode="numeric" pattern="[0-9]*" placeholder="Verification code" maxlength="16" autocomplete="one-time-code" />
         <button type="submit" class="primary" id="auth-code-submit">Verify code</button>
       </form>
       <p class="auth-hint" id="auth-code-hint" hidden>
-        Opened this as an installed app? Tapping the link in the email may not sign in this screen. Instead, check the email for a 6-digit code and enter it above.
+        Opened this as an installed app? Tapping the link in the email may not sign in this screen. Instead, check the email for a numeric code and enter it above.
       </p>
     </div>
   </div>

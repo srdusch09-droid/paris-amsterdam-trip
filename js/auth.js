@@ -25,7 +25,7 @@ export async function sendMagicLink(email) {
   });
 }
 
-// The same sign-in email also contains a 6-digit code. Verifying it signs
+// The same sign-in email also contains a numeric code. Verifying it signs
 // in the current tab/window directly — no link tap, no handoff to a
 // different browser context. This is the reliable path on iOS home-screen
 // installs, where tapping the link can land the session somewhere other

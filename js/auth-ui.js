@@ -68,7 +68,7 @@ form.addEventListener("submit", async (e) => {
   }
   statusEl.textContent = `Check ${email} for a sign-in link.`;
   // Reveal the code path once we know an email is actually in flight —
-  // the 6-digit code is in that same email, next to the link.
+  // the numeric code is in that same email, next to the link.
   codeForm.hidden = false;
   codeHint.hidden = false;
   codeInput.focus();
