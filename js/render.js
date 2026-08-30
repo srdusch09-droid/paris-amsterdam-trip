@@ -218,6 +218,12 @@ export function renderItinerary(container) {
   container.querySelector("[data-add-day]")?.addEventListener("click", (e) => {
     openModal({ defaultDate: e.target.dataset.addDay });
   });
+
+  // The day-pill strip above is rebuilt from scratch every render (it's
+  // all one innerHTML assignment), which resets its scroll position to 0
+  // — without this, picking a day scrolled out to the right snaps the
+  // strip straight back to the leftmost day instead of staying put.
+  container.querySelector(".day-pill.active")?.scrollIntoView({ block: "nearest", inline: "center" });
 }
 
 function numberedStop(item, n) {
