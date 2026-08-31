@@ -4,10 +4,11 @@
 // ---------------------------------------------------------------------------
 import { CATEGORIES, tripDays, formatDayLabel, formatDayHeading, cityForDay, formatTime } from "./data.js";
 import { getTrip, getItems } from "./storage.js";
-import { hasLocation, directionsUrl, multiStopUrl, searchUrl, searchUrlFor } from "./maps.js";
+import { hasLocation, directionsUrl, directionsBetweenUrl, multiStopUrl, searchUrl, searchUrlFor } from "./maps.js";
 import { openModal } from "./modal.js";
 import { getIdeas } from "./sheetsImport.js";
 import { geocode } from "./geocode.js";
+import { walkingRoute, formatDistance, formatDuration } from "./routing.js";
 
 function esc(s) {
   const d = document.createElement("div");
@@ -144,7 +145,63 @@ export function renderOverview(container) {
 
 let selectedDay = null;
 
+// Bumped on every renderItinerary() call; async connector resolution below
+// checks this before touching the DOM so a rapid day-switch (or leaving the
+// Itinerary tab) doesn't let a late geocode/routing response overwrite a
+// connector that belongs to a different day's now-rendered markup.
+let itineraryRenderToken = 0;
+
+// Placeholder markup for the walking-time connector between two stops.
+// Filled in asynchronously by resolveConnectors() once both ends are
+// geocoded and routed — kept as a plain "·" for pairs missing a location,
+// since there's nothing to route between.
+function connectorHtml(fromItem, toItem, idx) {
+  if (!hasLocation(fromItem) || !hasLocation(toItem)) {
+    return `<div class="connector"><span>·</span></div>`;
+  }
+  return `<div class="connector connector-route" data-connector="${idx}"><span class="connector-route-text">···</span></div>`;
+}
+
+// Geocodes + routes each consecutive pair of stops that both have a
+// location, then fills in that pair's connector with walking time/distance
+// and a "Directions ↗" link straight between those two addresses. Runs
+// after the day's markup is already on screen — nothing here blocks the
+// initial render, results just pop in over a second or two (faster once
+// geocode/route results are cached).
+function resolveConnectors(container, token, dayItems) {
+  dayItems.forEach((item, idx) => {
+    const next = dayItems[idx + 1];
+    if (!next || !hasLocation(item) || !hasLocation(next)) return;
+    (async () => {
+      const [fromCoords, toCoords] = await Promise.all([
+        geocode(item.location.address || item.location.name),
+        geocode(next.location.address || next.location.name),
+      ]);
+      if (token !== itineraryRenderToken) return;
+      const dirUrl = directionsBetweenUrl(item, next);
+      const el = container.querySelector(`[data-connector="${idx}"]`);
+      if (!fromCoords || !toCoords) {
+        if (el) el.innerHTML = dirUrl ? `<a href="${dirUrl}" target="_blank" rel="noopener">Directions ↗</a>` : `<span>·</span>`;
+        return;
+      }
+      const route = await walkingRoute(fromCoords, toCoords);
+      if (token !== itineraryRenderToken) return;
+      const el2 = container.querySelector(`[data-connector="${idx}"]`);
+      if (!el2) return;
+      if (route) {
+        el2.innerHTML = `<span class="connector-route-text">🚶 ${esc(formatDuration(route.seconds))} · ${esc(formatDistance(route.meters))}</span>${
+          dirUrl ? ` <a class="connector-route-link" href="${dirUrl}" target="_blank" rel="noopener">↗</a>` : ""
+        }`;
+      } else {
+        el2.innerHTML = dirUrl ? `<a href="${dirUrl}" target="_blank" rel="noopener">Directions ↗</a>` : `<span>·</span>`;
+      }
+    })();
+  });
+}
+
 export function renderItinerary(container) {
+  itineraryRenderToken++;
+  const renderToken = itineraryRenderToken;
   const trip = getTrip();
   const items = getItems();
   const days = tripDays(trip);
@@ -176,10 +233,7 @@ export function renderItinerary(container) {
   const stopsHtml = dayItems.length
     ? dayItems
         .map((item, idx) => {
-          const connector =
-            idx < dayItems.length - 1
-              ? `<div class="connector"><span>·</span></div>`
-              : "";
+          const connector = idx < dayItems.length - 1 ? connectorHtml(item, dayItems[idx + 1], idx) : "";
           return `${numberedStop(item, idx + 1)}${connector}`;
         })
         .join("")
@@ -224,6 +278,8 @@ export function renderItinerary(container) {
   // — without this, picking a day scrolled out to the right snaps the
   // strip straight back to the leftmost day instead of staying put.
   container.querySelector(".day-pill.active")?.scrollIntoView({ block: "nearest", inline: "center" });
+
+  resolveConnectors(container, renderToken, dayItems);
 }
 
 function numberedStop(item, n) {

@@ -2,10 +2,10 @@
 // Maps helpers — no API key required. Builds universal Google Maps links
 // that hand off to the Google Maps app (or Apple Maps, if the user picks it
 // in the iOS share sheet) for real turn-by-turn directions and multi-stop
-// route sequencing. This is what powers "Optimize route" for now; a live
-// Distance Matrix estimate (duration/mileage shown inline, like Wanderlog's
-// "1 hr 24 mins, 35.6 mi") is a phase-2 upgrade once a Google Maps API key
-// is set up — see README.md.
+// route sequencing. This is what powers "Optimize route". The inline
+// duration/distance estimate between consecutive itinerary stops (like
+// Wanderlog's "1 hr 24 mins, 35.6 mi") is computed key-lessly via routing.js
+// (OSRM) rather than Google's billed Distance Matrix API.
 // ---------------------------------------------------------------------------
 
 function locationQuery(loc) {
@@ -39,6 +39,16 @@ export function multiStopUrl(items) {
   let url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}`;
   if (waypoints) url += `&waypoints=${waypoints}`;
   return url;
+}
+
+// Directions between two specific stops (rather than from the user's
+// current location) — powers the inline travel-time connector between
+// consecutive itinerary items.
+export function directionsBetweenUrl(fromItem, toItem, mode = "walking") {
+  const origin = locationQuery(fromItem.location);
+  const destination = locationQuery(toItem.location);
+  if (!origin || !destination) return null;
+  return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}&travelmode=${mode}`;
 }
 
 export function searchUrl(item) {
